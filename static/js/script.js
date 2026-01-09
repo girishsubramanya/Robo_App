@@ -227,9 +227,16 @@ document.addEventListener('DOMContentLoaded', () => {
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify(payload)
         })
-        .then(r => {
-             if (r.ok) return r.json();
-             return r.json().then(d => { throw new Error(d.error || 'Error saving'); });
+        .then(async r => {
+            const contentType = r.headers.get("content-type");
+            if (contentType && contentType.indexOf("application/json") !== -1) {
+                const data = await r.json();
+                if (r.ok) return data;
+                throw new Error(data.error || 'Error saving session');
+            } else {
+                 const text = await r.text();
+                 throw new Error('Server returned non-JSON response: ' + (r.statusText || r.status));
+            }
         })
         .then(data => {
             currentSessionId = data.id;
@@ -243,7 +250,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function loadSession(id) {
         fetch(`/api/sessions/${id}`)
-        .then(r => r.json())
+        .then(async r => {
+             const contentType = r.headers.get("content-type");
+             if (contentType && contentType.indexOf("application/json") !== -1) {
+                 return r.json();
+             } else {
+                 throw new Error('Server returned non-JSON response');
+             }
+        })
         .then(session => {
             if (session.error) throw new Error(session.error);
 

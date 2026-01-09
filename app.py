@@ -65,17 +65,6 @@ class User(db.Model, UserMixin):
 def load_user(user_id):
     return User.query.get(int(user_id))
 
-# Create tables on startup
-with app.app_context():
-    db.create_all()
-    # Create default admin user if not exists
-    if not User.query.filter_by(username='admin').first():
-        hashed_password = bcrypt.generate_password_hash('admin123').decode('utf-8')
-        admin_user = User(username='admin', password=hashed_password, is_admin=True, is_approved=True)
-        db.session.add(admin_user)
-        db.session.commit()
-        print("Default admin user created: admin / admin123")
-
 class WorkSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
@@ -90,6 +79,17 @@ class WorkSession(db.Model):
             'updated_at': self.updated_at.strftime('%Y-%m-%d %H:%M:%S'),
             # 'data' is excluded from list view to save bandwidth
         }
+
+# Create tables on startup
+with app.app_context():
+    db.create_all()
+    # Create default admin user if not exists
+    if not User.query.filter_by(username='admin').first():
+        hashed_password = bcrypt.generate_password_hash('admin123').decode('utf-8')
+        admin_user = User(username='admin', password=hashed_password, is_admin=True, is_approved=True)
+        db.session.add(admin_user)
+        db.session.commit()
+        print("Default admin user created: admin / admin123")
 
 class NoBoolSafeLoader(yaml.SafeLoader):
     pass
